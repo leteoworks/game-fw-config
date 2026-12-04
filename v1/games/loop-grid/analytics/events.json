@@ -342,6 +342,100 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "signal.health",
+      "description": "Un aviso de salud de la política de fallo común (failProd, once o report) con su código del catálogo de avisos de salud, su severidad y su panel.",
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "const": "loop-grid",
+            "title": "Producto",
+            "description": "Clave interna del producto que emite (L155); sale del descriptor de producto del cliente, nunca de un literal."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "solo",
+              "versus"
+            ],
+            "title": "Perfil",
+            "description": "Perfil de reglas de la partida: solo o versus."
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "steam",
+              "ps5",
+              "roblox"
+            ],
+            "title": "Plataforma",
+            "description": "Plataforma del cliente que emite."
+          },
+          "verb": {
+            "type": "string",
+            "enum": [
+              "failProd",
+              "report"
+            ],
+            "title": "Verbo",
+            "description": "Verbo de la política que emitió el aviso."
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$",
+            "title": "Código",
+            "description": "Código del aviso (catálogo de avisos de salud del juego, o el de un error reportado; `report` si no traía)."
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "fatal",
+              "functional",
+              "degradation",
+              "warning"
+            ],
+            "title": "Severidad",
+            "description": "Severidad del catálogo (o la de report / código desconocido de la política)."
+          },
+          "panel": {
+            "type": "string",
+            "enum": [
+              "exceptions",
+              "health"
+            ],
+            "title": "Panel",
+            "description": "Dashboard al que va: excepciones o salud."
+          },
+          "unknownCode": {
+            "type": "boolean",
+            "title": "Código desconocido",
+            "description": "El código no estaba en el catálogo del cliente."
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "title": "Orden",
+            "description": "Orden de emisión en la sesión del cliente (también lo encolado antes de conectar la telemetría)."
+          }
+        },
+        "required": [
+          "product",
+          "mode",
+          "platform",
+          "verb",
+          "code",
+          "severity",
+          "panel",
+          "unknownCode",
+          "sequence"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }
