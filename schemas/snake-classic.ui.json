@@ -77,6 +77,10 @@
       "label": "Excepciones por plataforma",
       "help": "Igual que en el muro de pago: lo no declarado se hereda del bloque general."
     },
+    "monetization.overrides": {
+      "label": "Ajustes por variante",
+      "help": "Lo que cambia en una variante concreta de la app (ios, android, navegador, Electron). Solo hace falta declarar lo que difiere; lo demas se hereda de la base. Un `rollout` aqui sustituye ENTERO el de la base para esa variante."
+    },
     "mp": {
       "label": "Multijugador",
       "help": "Interruptores del modo multijugador online: si se ve el boton, con quien se empareja la gente y como se monetiza. Todos los campos son opcionales y cada uno tiene su valor por defecto en el codigo del juego."

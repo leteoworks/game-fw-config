@@ -30,8 +30,17 @@ const AQUI = dirname(fileURLToPath(import.meta.url));
 /** Raiz del repo de configuracion (donde viven `v1/` y `schemas/`). */
 export const CONFIG_ROOT = resolve(AQUI, '..', '..');
 
-/** Carpeta de los JSON por juego y canal. */
+/** Raiz `v1/` del repo (forma canonica de URL, `docs/architecture/urls.md`). */
 export const V1_DIR = join(CONFIG_ROOT, 'v1');
+
+/**
+ * Carpeta de los JSON por juego y canal: `v1/games/<juego>/<canal>.json`,
+ * la MISMA que lee `scripts/validate.mjs`. Antes el dashboard buscaba los
+ * canales en `v1/<juego>/` (la forma anterior a la politica de URLs), no
+ * listaba ningun juego y su comprobacion de poblacion al guardar no se
+ * podia usar (ronda 3 de la auditoria de bolsas partidas, GUA-3-8).
+ */
+export const GAMES_DIR = join(V1_DIR, 'games');
 
 /** Carpeta de los schemas por juego. */
 export const SCHEMAS_DIR = join(CONFIG_ROOT, 'schemas');

@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { listGames, readChannel, readSchema, readUi, validate } from './config-store.mjs';
-import { V1_DIR } from './paths.mjs';
+import { GAMES_DIR } from './paths.mjs';
 
 test('lista los juegos con sus canales, sin colar `assets` como juego', () => {
   const juegos = listGames();
@@ -66,7 +66,7 @@ test('el formato de escritura coincide con el de los ficheros del repo', () => {
   // reformateo que enterraria el cambio real en la revision.
   for (const canal of ['prod', 'beta', 'dev']) {
     const enDisco = readFileSync(
-      join(V1_DIR, 'snake-classic', `${canal}.json`), 'utf8',
+      join(GAMES_DIR, 'snake-classic', `${canal}.json`), 'utf8',
     );
     const comoEscribiriamos = `${JSON.stringify(JSON.parse(enDisco), null, 2)}\n`;
     assert.equal(enDisco, comoEscribiriamos, `${canal}.json`);

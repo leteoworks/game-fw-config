@@ -248,11 +248,15 @@ export const MP_POOL_KEY = 'x-mp-pool-key';
 export function poolKeyProblems(schema, byChannel) {
   const declared = schema?.[MP_POOL_KEY];
   if (!Array.isArray(declared) || declared.length === 0) {
-    return { declared: null, checked: 0, problems: [] };
+    return { declared: null, checked: 0, covered: 0, problems: [] };
   }
   const channels = Object.keys(byChannel).sort();
   const problems = [];
+  // `checked`: las que se comprobaron AQUI canal a canal; `covered`: las que
+  // se saltan porque las cubre su invariante en un juego que comparte. Un
+  // OK no puede contar estas como «escritas y con su default» (GUA-3-7).
   let checked = 0;
+  let covered = 0;
   // En un juego que COMPARTE poblacion, una clave de bolsa que ademas es
   // invariante ya la cubren `channelSplits`, `coldStartDivergences` y
   // `unwrittenInvariants`: no se repite (igual que el repo principal).
@@ -267,8 +271,11 @@ export function poolKeyProblems(schema, byChannel) {
       problems.push({ path, channel: '*', kind: 'missing' });
       continue;
     }
+    if (shared && invariant.includes(path)) {
+      covered += 1;
+      continue;
+    }
     checked += 1;
-    if (shared && invariant.includes(path)) continue;
     for (const channel of channels) {
       const v = effectiveValueAt(schema, byChannel[channel], path);
       if (!v.found) continue;
@@ -287,7 +294,7 @@ export function poolKeyProblems(schema, byChannel) {
       }
     }
   }
-  return { declared: [...declared], checked, problems };
+  return { declared: [...declared], checked, covered, problems };
 }
 
 /** Texto del FAIL de una clave de bolsa mal publicada en un canal. */

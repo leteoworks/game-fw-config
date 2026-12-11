@@ -183,7 +183,7 @@ test('clave de BOLSA (x-mp-pool-key): canal a canal, escrita y con su '
   const w = (mode) => ({ mp: { authority: mode === undefined ? {} : { mode } } });
   assert.deepEqual(
     poolKeyProblems(POOL, { dev: w('auto'), beta: w('auto'), prod: w('auto') }),
-    { declared: ['mp.authority.mode'], checked: 1, problems: [] },
+    { declared: ['mp.authority.mode'], checked: 1, covered: 0, problems: [] },
   );
   const bad = poolKeyProblems(POOL, {
     dev: w('auto'), beta: w('cloud-server'), prod: w(undefined),
@@ -200,6 +200,10 @@ test('clave de BOLSA (x-mp-pool-key): canal a canal, escrita y con su '
   const snake = poolKeyProblems(SNAKE_SCHEMA, {
     dev: channel('dev'), beta: channel('beta'), prod: channel('prod'),
   });
-  assert.equal(snake.checked, 1);
+  // La cubre la invariante: NO se cuenta como comprobada aquí, o la línea
+  // OK de validate.mjs diría «escrita y con su default» de una clave que
+  // no miró (GUA-3-7).
+  assert.equal(snake.checked, 0);
+  assert.equal(snake.covered, 1);
   assert.deepEqual(snake.problems, []);
 });

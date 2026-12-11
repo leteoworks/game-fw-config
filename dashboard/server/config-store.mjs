@@ -16,20 +16,27 @@ import {
   poolKeyProblems,
   unwrittenInvariants,
 } from '../../scripts/lib/channel-invariants.mjs';
-import { SCHEMAS_DIR, V1_DIR } from './paths.mjs';
+import { GAMES_DIR, SCHEMAS_DIR } from './paths.mjs';
 
-/** Carpetas de `v1/` que NO son juegos. */
+/** Carpetas de `v1/games/` que NO son juegos. */
 const NO_SON_JUEGOS = new Set(['assets']);
+
+/**
+ * Ficheros de la carpeta de un juego que NO son un canal: los mismos que
+ * salta `scripts/validate.mjs` (`NO_SON_CONFIG`), p. ej. la plantilla de
+ * copys de snake.
+ */
+const NO_SON_CANALES = new Set(['copy-template.json']);
 
 /** Juegos con configuracion publicada, con sus canales. */
 export function listGames() {
   const juegos = [];
-  for (const nombre of readdirSync(V1_DIR).sort()) {
+  for (const nombre of readdirSync(GAMES_DIR).sort()) {
     if (NO_SON_JUEGOS.has(nombre)) continue;
-    const dir = join(V1_DIR, nombre);
+    const dir = join(GAMES_DIR, nombre);
     if (!statSync(dir).isDirectory()) continue;
     const canales = readdirSync(dir)
-      .filter((f) => f.endsWith('.json'))
+      .filter((f) => f.endsWith('.json') && !NO_SON_CANALES.has(f))
       .map((f) => f.replace(/\.json$/, ''))
       .sort();
     if (canales.length === 0) continue;
@@ -81,7 +88,7 @@ export function readUi(gameId) {
 }
 
 function channelPath(gameId, channel) {
-  return join(V1_DIR, gameId, `${channel}.json`);
+  return join(GAMES_DIR, gameId, `${channel}.json`);
 }
 
 export function readChannel(gameId, channel) {

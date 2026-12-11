@@ -477,13 +477,18 @@ test('la clave se convierte en etiqueta legible', () => {
 
 // ─── El schema REAL entra entero ──────────────────────────────────────
 
-test('el schema real produce las 9 secciones esperadas', () => {
+test('el schema real produce las 12 secciones esperadas', () => {
+  // `debugChannel`, `monetization` y `support` llegaron con el schema
+  // regenerado del repo principal; este test se habia quedado en 9 y estaba
+  // en rojo desde entonces (ronda 3 de la auditoria de bolsas partidas,
+  // GUA-3-8: el `npm test` del subrepo vuelve a verde).
   const modelo = buildFormModel(schemaReal, { data: {} });
   assert.deepEqual(
     modelo.sections.map((s) => s.key).sort(),
     [
-      'ads', 'analytics', 'appUpdate', 'freewall', 'mp', 'ops', 'paywall',
-      'profiling', 'wallConflict',
+      'ads', 'analytics', 'appUpdate', 'debugChannel', 'freewall',
+      'monetization', 'mp', 'ops', 'paywall', 'profiling', 'support',
+      'wallConflict',
     ],
   );
 });

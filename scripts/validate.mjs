@@ -386,7 +386,8 @@ for (const schemaFile of readdirSync(schemasDir)) {
     }
     // Y cada clave invariante ESCRITA en todos los canales: ausente es el
     // default de la build que lo lea, no el de hoy (GUA-2-1).
-    for (const u of unwrittenInvariants(schema, porCanal)) {
+    const sinEscribir = unwrittenInvariants(schema, porCanal);
+    for (const u of sinEscribir) {
       partePoblacion(describeUnwritten(gameId, u));
     }
     if (canales.length < 2 && inv.declared.length > 0) {
@@ -398,6 +399,9 @@ for (const schemaFile of readdirSync(schemasDir)) {
       );
     } else if (
       inv.splits.length === 0 && inv.problems.length === 0 && frio.length === 0
+      // Una invariante sin escribir es un FAIL/WARN de arriba: el OK no
+      // puede decir a la vez que estan bien (GUA-3-7).
+      && sinEscribir.length === 0
     ) {
       console.log(
         `OK   ${gameId}: ${inv.checked} clave(s) invariante(s) iguales en `
@@ -421,10 +425,22 @@ for (const schemaFile of readdirSync(schemasDir)) {
         partePoblacion(describePoolKeyProblem(gameId, p));
       }
     }
-    if (bolsa.problems.length === 0) {
+    // Las que cubre su invariante (juego que comparte) NO se cuentan como
+    // «escritas y con su default»: su estado lo dice la seccion de
+    // invariantes, de arriba (GUA-3-7).
+    const cubiertas = bolsa.covered > 0
+      ? ` (+${bolsa.covered} cubierta(s) por su invariante: ver arriba)`
+      : '';
+    if (bolsa.problems.length === 0 && bolsa.checked > 0) {
       console.log(
         `OK   ${gameId}: ${bolsa.checked} clave(s) de bolsa escrita(s) y con `
-        + `su default en ${canales.length} canal(es) (${canales.join(', ')}).`,
+        + `su default en ${canales.length} canal(es) (${canales.join(', ')})`
+        + `${cubiertas}.`,
+      );
+    } else if (bolsa.problems.length === 0 && bolsa.covered > 0) {
+      console.log(
+        `·    ${gameId}: ${bolsa.covered} clave(s) de bolsa cubierta(s) por `
+        + 'su invariante (ver arriba).',
       );
     }
     clavesDeBolsa += bolsa.checked;
