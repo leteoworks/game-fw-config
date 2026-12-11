@@ -6880,7 +6880,7 @@
         },
         "authority": {
           "title": "Quien simula el multijugador (ADR-044)",
-          "description": "El conmutador entre el modelo historico sobre Photon y la autoridad en la nube. Nace en local-host: desplegar el servidor NO cambia el comportamiento de nadie hasta que se cambia aqui.",
+          "description": "El conmutador entre el modelo historico sobre Photon y la autoridad en la nube. Nace en auto (desde dic-2026, ADR-109): la nube si esta sana y Photon como red de seguridad, y un valor mal escrito cae a ese default, asi que SI enciende la nube. Volver a Photon es publicar local-host en los TRES canales a la vez, desde el repo y con el escape auditable (REMOTE_CONFIG_ALLOW_CHANNEL_SPLIT): playbook del MP, seccion 6.",
           "default": {},
           "type": "object",
           "properties": {
