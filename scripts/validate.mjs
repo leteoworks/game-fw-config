@@ -10,6 +10,10 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { antiguedadesVacias } from './lib/age-ranges.mjs';
+import {
+  channelSplits,
+  describeSplit,
+} from './lib/channel-invariants.mjs';
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 
@@ -189,6 +193,8 @@ const NO_SON_CONFIG = new Set(['copy-template.json']);
 let failed = false;
 /** Cuantos ficheros se han validado DE VERDAD. */
 let validados = 0;
+/** Claves invariantes comparadas entre canales (todas los juegos). */
+let invariantesComparadas = 0;
 
 for (const schemaFile of readdirSync(schemasDir)) {
   if (!schemaFile.endsWith('.schema.json')) continue;
@@ -213,6 +219,8 @@ for (const schemaFile of readdirSync(schemasDir)) {
     continue;
   }
 
+  /** Los canales del juego (`dev`, `beta`, `prod`…), para comparar. */
+  const porCanal = {};
   for (const configFile of readdirSync(gameDir)) {
     if (!configFile.endsWith('.json')) continue;
     // Lo que el Worker NO empaqueta tampoco es config: la chuleta del copy
@@ -224,6 +232,7 @@ for (const schemaFile of readdirSync(schemasDir)) {
     const data = JSON.parse(
       readFileSync(fullPath, 'utf8'),
     );
+    porCanal[configFile.replace(/\.json$/, '')] = data;
     if (!validate(data)) {
       failed = true;
       console.error(
@@ -315,6 +324,50 @@ for (const schemaFile of readdirSync(schemasDir)) {
       );
     }
   }
+
+  // Claves invariantes entre canales (`x-channel-invariant` del schema,
+  // generado desde `remoteConfigRegistry.channelInvariant` del juego): los
+  // canales comparten emparejamiento, y una de estas claves con valores
+  // distintos parte a los jugadores en bolsas que no se ven. Se compara el
+  // valor EFECTIVO (ausente = default del schema), no los bytes. Detalle:
+  // scripts/lib/channel-invariants.mjs.
+  const inv = channelSplits(schema, porCanal);
+  const canales = Object.keys(porCanal).sort();
+  if (inv.declared === null) {
+    // No es un fallo (el juego no empareja o no lo ha declarado), pero se
+    // DICE con la ruta: "no lo encuentro" no puede parecer "todo bien".
+    console.log(
+      `·    ${gameId}: ${join(schemasDir, schemaFile)} no declara `
+      + 'x-channel-invariant: sin claves invariantes que comparar.',
+    );
+  } else {
+    for (const problema of inv.problems) {
+      failed = true;
+      console.error(
+        `FAIL ${gameId}: x-channel-invariant: ${problema}\n`
+        + '  El schema es GENERADO: regeneralo desde el repo principal\n'
+        + '  (pnpm gen:remote-config-schema), no lo edites a mano.',
+      );
+    }
+    for (const split of inv.splits) {
+      failed = true;
+      console.error(describeSplit(gameId, split));
+    }
+    if (canales.length < 2 && inv.declared.length > 0) {
+      // Con un solo canal no hay nada que comparar: dilo, no lo des por
+      // bueno en silencio.
+      console.log(
+        `·    ${gameId}: un solo canal (${canales.join(', ')}): las `
+        + `${inv.declared.length} clave(s) invariante(s) no se pueden comparar.`,
+      );
+    } else if (inv.splits.length === 0 && inv.problems.length === 0) {
+      console.log(
+        `OK   ${gameId}: ${inv.checked} clave(s) invariante(s) iguales en `
+        + `${canales.length} canal(es) (${canales.join(', ')}).`,
+      );
+    }
+    invariantesComparadas += inv.checked;
+  }
 }
 
 if (failed) {
@@ -332,4 +385,7 @@ if (validados === 0) {
   process.exit(1);
 }
 
-console.log(`\nAll configs valid (${validados} fichero(s)).`);
+console.log(
+  `\nAll configs valid (${validados} fichero(s); `
+  + `${invariantesComparadas} clave(s) invariante(s) entre canales).`,
+);

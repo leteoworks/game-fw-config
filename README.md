@@ -105,3 +105,23 @@ Commitea a `main` y espera al purge (o ejecuta
 npm install
 npm run validate
 ```
+
+## Claves invariantes entre canales
+
+`dev`, `beta` y `prod` de un juego **comparten emparejamiento** (el mismo
+AppId de Photon, el mismo hall de la nube). Una clave que decide en qué
+bolsa juega un dispositivo, o a quién ve en el hall, y que difiere entre
+canales, parte a los jugadores en dos halls que no se ven: cada uno ve el
+suyo vacío y juega contra la IA. Pasó en dic-2026 con
+`mp.authority.mode` de snake-classic (prod sin escribirla = `local-host`,
+beta `auto`).
+
+El schema generado las marca con `x-channel-invariant` (la lista en la
+raíz; `true` y el `default` en cada nodo) desde
+`remoteConfigRegistry.channelInvariant` del juego, y `validate.mjs` falla
+si una vale distinto en algún canal. Se compara el valor **efectivo**: no
+escribir la clave cuenta como su default. Lógica y tests:
+`scripts/lib/channel-invariants.mjs`. Arreglo: escribir el **mismo** valor
+en todos los canales (desde el repo principal,
+`pnpm remote-config:invariants` dice cuál y `pnpm remote-config:promote`
+copia la sección).
