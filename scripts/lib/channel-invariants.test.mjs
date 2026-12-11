@@ -8,6 +8,8 @@ import {
   channelSplits,
   describeSplit,
   effectiveValueAt,
+  poolKeyProblems,
+  unwrittenInvariants,
 } from './channel-invariants.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -100,12 +102,13 @@ test('una ruta declarada que el schema no tiene es un problema, nunca OK', () =>
   assert.match(res.problems[0], /mp\.authority\.modo/);
 });
 
-test('sin la marca en el schema no se declara nada (y se distingue de [])', () => {
+test('sin la marca en el schema no se declara nada, y una lista VACIA '
+  + 'tampoco («0 claves iguales» no es un visto bueno; GUA-2-4)', () => {
   const { 'x-channel-invariant': _, ...sin } = MINI;
   assert.equal(channelSplits(sin, { dev: {} }).declared, null);
-  assert.deepEqual(
+  assert.equal(
     channelSplits({ ...MINI, 'x-channel-invariant': [] }, { dev: {} }).declared,
-    [],
+    null,
   );
 });
 
@@ -127,15 +130,76 @@ test('schema REAL de snake: declara mode y filtro, y los canales de hoy cuadran'
   assert.deepEqual(res.splits, []);
 });
 
-test('schema REAL de snake + el prod de ANTES del arreglo = ROJO', () => {
+test('schema REAL de snake + prod SIN escribir mode = ROJO (con el default '
+  + 'nuevo `auto` ya no es un split por valor, pero una build instalada lo '
+  + 'leeria con SU default: GUA-2-1)', () => {
   const prodAntes = structuredClone(channel('prod'));
   delete prodAntes.mp.authority.mode;
-  const res = channelSplits(SNAKE_SCHEMA, {
+  const byChannel = {
     dev: channel('dev'), beta: channel('beta'), prod: prodAntes,
-  });
+  };
+  // Por valor efectivo los tres dicen `auto` (el default de ESTE schema)…
+  assert.equal(channelSplits(SNAKE_SCHEMA, byChannel).splits.length, 0);
+  // …pero prod no la escribe: rojo.
+  assert.deepEqual(unwrittenInvariants(SNAKE_SCHEMA, byChannel), [
+    { path: 'mp.authority.mode', channels: ['prod'] },
+  ]);
+  // Y con dev/beta en otro valor, ademas, el split del incidente.
+  const conSplit = {
+    ...byChannel,
+    dev: { ...channel('dev'), mp: { ...channel('dev').mp, authority: { mode: 'local-host' } } },
+    beta: { ...channel('beta'), mp: { ...channel('beta').mp, authority: { mode: 'local-host' } } },
+  };
+  const res = channelSplits(SNAKE_SCHEMA, conSplit);
   assert.equal(res.splits.length, 1);
   assert.equal(res.splits[0].path, 'mp.authority.mode');
   const prod = res.splits[0].values.find((v) => v.channel === 'prod');
-  assert.equal(prod.value, 'local-host');
+  assert.equal(prod.value, 'auto');
   assert.equal(prod.written, false);
+});
+
+test('clave de BOLSA (x-mp-pool-key): canal a canal, escrita y con su '
+  + 'default, tambien en un juego POR CANAL; en uno que comparte no repite '
+  + 'lo que ya cubre la invariante', () => {
+  const POOL = {
+    type: 'object',
+    'x-mp-pool-key': ['mp.authority.mode'],
+    properties: {
+      mp: {
+        type: 'object',
+        default: {},
+        properties: {
+          authority: {
+            type: 'object',
+            default: {},
+            properties: {
+              mode: { type: 'string', default: 'auto', 'x-mp-pool-key': true },
+            },
+          },
+        },
+      },
+    },
+  };
+  const w = (mode) => ({ mp: { authority: mode === undefined ? {} : { mode } } });
+  assert.deepEqual(
+    poolKeyProblems(POOL, { dev: w('auto'), beta: w('auto'), prod: w('auto') }),
+    { declared: ['mp.authority.mode'], checked: 1, problems: [] },
+  );
+  const bad = poolKeyProblems(POOL, {
+    dev: w('auto'), beta: w('cloud-server'), prod: w(undefined),
+  });
+  assert.deepEqual(
+    bad.problems.map((p) => [p.channel, p.kind]),
+    [['beta', 'off-default'], ['prod', 'unwritten']],
+  );
+  // Sin la marca: nada que comprobar (dicho con `declared: null`).
+  const { 'x-mp-pool-key': _, ...sin } = POOL;
+  assert.equal(poolKeyProblems(sin, { dev: w('auto') }).declared, null);
+  // Snake (comparte): su modo es invariante Y clave de bolsa; los rojos los
+  // dan la invariante, la clave de bolsa no los repite.
+  const snake = poolKeyProblems(SNAKE_SCHEMA, {
+    dev: channel('dev'), beta: channel('beta'), prod: channel('prod'),
+  });
+  assert.equal(snake.checked, 1);
+  assert.deepEqual(snake.problems, []);
 });

@@ -11,10 +11,16 @@ import { join } from 'node:path';
 
 import { antiguedadesVacias } from './lib/age-ranges.mjs';
 import {
+  ALLOW_SPLIT_ENV,
+  allowSplitReason,
   channelSplits,
   coldStartDivergences,
   describeColdStart,
+  describePoolKeyProblem,
   describeSplit,
+  describeUnwritten,
+  poolKeyProblems,
+  unwrittenInvariants,
 } from './lib/channel-invariants.mjs';
 
 const ajv = new Ajv({ allErrors: true, strict: false });
@@ -197,6 +203,23 @@ let failed = false;
 let validados = 0;
 /** Claves invariantes comparadas entre canales (todas los juegos). */
 let invariantesComparadas = 0;
+/** Claves de bolsa comprobadas canal a canal (todos los juegos). */
+let clavesDeBolsa = 0;
+// Escape auditable para una vuelta atras consciente: lo que PARTE la
+// poblacion pasa a aviso con su motivo impreso (un schema incoherente sigue
+// fallando). Ver `ALLOW_SPLIT_ENV` en lib/channel-invariants.mjs.
+const motivoSplit = allowSplitReason(process.env);
+/** Lo que parte la poblacion: FAIL, o AVISO con el escape. */
+function partePoblacion(texto) {
+  if (motivoSplit === null) {
+    failed = true;
+    console.error(texto);
+    return;
+  }
+  console.error(
+    `${texto.replace(/^FAIL /, 'WARN ')}\n  (${ALLOW_SPLIT_ENV}: ${motivoSplit})`,
+  );
+}
 
 for (const schemaFile of readdirSync(schemasDir)) {
   if (!schemaFile.endsWith('.schema.json')) continue;
@@ -352,16 +375,19 @@ for (const schemaFile of readdirSync(schemasDir)) {
       );
     }
     for (const split of inv.splits) {
-      failed = true;
-      console.error(describeSplit(gameId, split));
+      partePoblacion(describeSplit(gameId, split));
     }
     // Juego que COMPARTE poblacion entre canales (`x-channels-share-
     // population`, canon 2026-12-11): el valor publicado tiene que ser el
     // default, o un arranque sin config empareja en otra bolsa.
     const frio = coldStartDivergences(schema, porCanal);
     for (const d of frio) {
-      failed = true;
-      console.error(describeColdStart(gameId, d));
+      partePoblacion(describeColdStart(gameId, d));
+    }
+    // Y cada clave invariante ESCRITA en todos los canales: ausente es el
+    // default de la build que lo lea, no el de hoy (GUA-2-1).
+    for (const u of unwrittenInvariants(schema, porCanal)) {
+      partePoblacion(describeUnwritten(gameId, u));
     }
     if (canales.length < 2 && inv.declared.length > 0) {
       // Con un solo canal no hay nada que comparar: dilo, no lo des por
@@ -379,6 +405,29 @@ for (const schemaFile of readdirSync(schemasDir)) {
       );
     }
     invariantesComparadas += inv.checked;
+  }
+
+  // Claves que ELIGEN BOLSA (`x-mp-pool-key`), en TODO juego —tambien uno
+  // por canal, el canon—: canal a canal, escritas y con su default
+  // (ADR-109 § 0.4). Una ruta que el schema no tiene es incoherencia del
+  // schema (FAIL siempre); lo demas parte la poblacion (escape posible).
+  const bolsa = poolKeyProblems(schema, porCanal);
+  if (bolsa.declared !== null) {
+    for (const p of bolsa.problems) {
+      if (p.kind === 'missing') {
+        failed = true;
+        console.error(describePoolKeyProblem(gameId, p));
+      } else {
+        partePoblacion(describePoolKeyProblem(gameId, p));
+      }
+    }
+    if (bolsa.problems.length === 0) {
+      console.log(
+        `OK   ${gameId}: ${bolsa.checked} clave(s) de bolsa escrita(s) y con `
+        + `su default en ${canales.length} canal(es) (${canales.join(', ')}).`,
+      );
+    }
+    clavesDeBolsa += bolsa.checked;
   }
 }
 
@@ -399,5 +448,7 @@ if (validados === 0) {
 
 console.log(
   `\nAll configs valid (${validados} fichero(s); `
-  + `${invariantesComparadas} clave(s) invariante(s) entre canales).`,
+  + `${invariantesComparadas} clave(s) invariante(s) entre canales; `
+  + `${clavesDeBolsa} clave(s) de bolsa canal a canal)`
+  + `${motivoSplit === null ? '' : ` — CON ${ALLOW_SPLIT_ENV}: ${motivoSplit}`}.`,
 );

@@ -207,6 +207,7 @@
       "mode": "auto",
       "buildKey": "enforce"
     },
+    "deviceHostFilter": false,
     "paywall": {
       "enabled": false,
       "triggerGames": 2

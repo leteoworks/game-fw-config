@@ -11,7 +11,11 @@ import Ajv from 'ajv/dist/2020.js';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { channelSplits } from '../../scripts/lib/channel-invariants.mjs';
+import {
+  channelSplits,
+  poolKeyProblems,
+  unwrittenInvariants,
+} from '../../scripts/lib/channel-invariants.mjs';
 import { SCHEMAS_DIR, V1_DIR } from './paths.mjs';
 
 /** Carpetas de `v1/` que NO son juegos. */
@@ -180,6 +184,35 @@ export function saveChannel(gameId, channel, data) {
           + '. Cambiala en TODOS los canales a la vez, en un solo commit.',
         params: { channelInvariant: true },
       })),
+      // Juego que comparte poblacion: una invariante SIN escribir en el canal
+      // que se guarda (el boton «restablecer»): una build ya instalada
+      // aplicaria el default de SU release (GUA-2-1).
+      ...unwrittenInvariants(schema, porCanal)
+        .filter((u) => u.channels.includes(channel))
+        .map((u) => ({
+          path: u.path,
+          message: `${u.path} es INVARIANTE entre canales: escribe su valor `
+            + 'EXPLICITO (sin escribir, una build ya instalada usaria el '
+            + 'default de SU release).',
+          params: { channelInvariant: true, unwritten: true },
+        })),
+      // Clave que ELIGE BOLSA (todo juego multijugador): en el canal que se
+      // guarda, escrita y con su default (ADR-109 § 0.4).
+      ...poolKeyProblems(schema, porCanal).problems
+        .filter((p) => p.channel === channel || p.kind === 'missing')
+        .map((p) => ({
+          path: p.kind === 'missing' ? '' : p.path,
+          message: p.kind === 'off-default'
+            ? `${p.path} elige la BOLSA de emparejamiento: aqui valdria `
+              + `${JSON.stringify(p.value)} y su default es `
+              + `${JSON.stringify(p.default)}; los dispositivos de este canal `
+              + 'sin config crearian en otra bolsa.'
+            : p.kind === 'unwritten'
+              ? `${p.path} elige la BOLSA de emparejamiento: escribe su valor `
+                + 'EXPLICITO.'
+              : `${p.path}: la ruta no existe en el schema (regeneralo).`,
+          params: { mpPoolKey: true, kind: p.kind },
+        })),
     ];
     if (errores.length > 0) {
       return { ok: false, sinSchema: false, errors: errores };

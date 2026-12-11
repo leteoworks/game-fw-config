@@ -109,6 +109,7 @@
       "mode": "auto",
       "buildKey": "enforce"
     },
+    "deviceHostFilter": false,
     "paywall": {
       "enabled": false
     },

@@ -46,6 +46,9 @@
     "mp.authority.mode",
     "mp.deviceHostFilter"
   ],
+  "x-mp-pool-key": [
+    "mp.authority.mode"
+  ],
   "x-channels-share-population": true,
   "type": "object",
   "properties": {
@@ -6848,7 +6851,7 @@
         "deviceHostFilter": {
           "default": false,
           "title": "Filtro de partidas por dispositivo",
-          "description": "movil↔movil, escritorio↔escritorio; la tablet hace de puente. INVARIANTE ENTRE CANALES: tiene que valer lo mismo en dev, beta y prod (este juego comparte emparejamiento entre canales; un valor distinto parte a los jugadores en dos bolsas que no se ven). Ausente cuenta como su default. El CI del repo de config rechaza la diferencia.",
+          "description": "movil↔movil, escritorio↔escritorio; la tablet hace de puente. INVARIANTE ENTRE CANALES: tiene que valer lo mismo en dev, beta y prod (este juego comparte emparejamiento entre canales; un valor distinto parte a los jugadores en dos bolsas que no se ven). Escribela EXPLICITA en cada canal: ausente cuenta como el default de la build que la lea, y una ya instalada puede tener otro. El CI del repo de config rechaza la diferencia y la ausencia.",
           "type": "boolean",
           "x-channel-invariant": true
         },
@@ -6883,9 +6886,10 @@
           "properties": {
             "mode": {
               "default": "auto",
+              "x-mp-pool-key": true,
               "x-channel-invariant": true,
               "title": "Quien simula la partida",
-              "description": "local-host = uno de los jugadores simula y difunde por Photon (modelo historico: funciona sin servidor propio, pero el anfitrion juega con ventaja y su movil en segundo plano ralentiza la sala entera). cloud-server = lo simula un servidor y nadie juega con ventaja. auto = el servidor si esta sano, y Photon como red de seguridad. OJO: cambiarlo afecta a la SIGUIENTE partida, no a las que estan en curso. Cada opcion CREA salas en su bolsa de emparejamiento (Photon o la nube); el hall federado lista y busca en las dos y se une siguiendo a la sala, asi que los jugadores se ven aunque esten en bolsas distintas. INVARIANTE ENTRE CANALES: tiene que valer lo mismo en dev, beta y prod (este juego comparte emparejamiento entre canales; un valor distinto parte a los jugadores en dos bolsas que no se ven). Ausente cuenta como su default. El CI del repo de config rechaza la diferencia.",
+              "description": "local-host = uno de los jugadores simula y difunde por Photon (modelo historico: funciona sin servidor propio, pero el anfitrion juega con ventaja y su movil en segundo plano ralentiza la sala entera). cloud-server = lo simula un servidor y nadie juega con ventaja. auto = el servidor si esta sano, y Photon como red de seguridad. OJO: cambiarlo afecta a la SIGUIENTE partida, no a las que estan en curso. Cada opcion CREA salas en su bolsa de emparejamiento (Photon o la nube); el hall federado lista y busca en las dos y se une siguiendo a la sala, asi que los jugadores se ven aunque esten en bolsas distintas. INVARIANTE ENTRE CANALES: tiene que valer lo mismo en dev, beta y prod (este juego comparte emparejamiento entre canales; un valor distinto parte a los jugadores en dos bolsas que no se ven). Escribela EXPLICITA en cada canal: ausente cuenta como el default de la build que la lea, y una ya instalada puede tener otro. El CI del repo de config rechaza la diferencia y la ausencia. ELIGE LA BOLSA DE EMPAREJAMIENTO: escribela EXPLICITA en cada canal y con el mismo valor que su default (un dispositivo sin config elige con el default; si el canal publica otro, crea en otra bolsa que el resto de ese canal). El CI del repo de config rechaza las dos cosas.",
               "type": "string",
               "enum": [
                 "auto",
