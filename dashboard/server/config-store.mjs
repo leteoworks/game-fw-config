@@ -11,6 +11,7 @@ import Ajv from 'ajv/dist/2020.js';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { channelSplits } from '../../scripts/lib/channel-invariants.mjs';
 import { SCHEMAS_DIR, V1_DIR } from './paths.mjs';
 
 /** Carpetas de `v1/` que NO son juegos. */
@@ -156,6 +157,34 @@ export function validate(gameId, data) {
 export function saveChannel(gameId, channel, data) {
   const resultado = validate(gameId, data);
   if (!resultado.ok) return resultado;
+
+  // Claves INVARIANTES entre canales (`x-channel-invariant` del schema):
+  // guardar un canal que parte la poblacion de emparejamiento se rechaza
+  // AQUI, igual que en la consola de operacion y en `validate.mjs` (que el
+  // CI corre DESPUES del push a `main`, cuando las releases que leen
+  // jsDelivr ya lo tienen). Para cambiar una clave invariante en todos los
+  // canales, hazlo a la vez desde el repo principal (un solo commit).
+  if (hasSchema(gameId)) {
+    const schema = JSON.parse(readFileSync(schemaPath(gameId), 'utf8'));
+    const porCanal = { ...readOtherChannels(gameId, channel), [channel]: data };
+    const inv = channelSplits(schema, porCanal);
+    const errores = [
+      ...inv.problems.map((message) => ({ path: '', message, params: {} })),
+      ...inv.splits.map((split) => ({
+        path: split.path,
+        message:
+          `${split.path} es INVARIANTE entre canales (comparten `
+          + 'emparejamiento) y quedaria distinto: '
+          + split.values.map((v) => `${v.channel}=${JSON.stringify(v.value)}`)
+            .join(', ')
+          + '. Cambiala en TODOS los canales a la vez, en un solo commit.',
+        params: { channelInvariant: true },
+      })),
+    ];
+    if (errores.length > 0) {
+      return { ok: false, sinSchema: false, errors: errores };
+    }
+  }
 
   writeFileSync(
     channelPath(gameId, channel),

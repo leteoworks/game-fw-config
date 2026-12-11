@@ -6882,15 +6882,15 @@
           "properties": {
             "mode": {
               "default": "local-host",
+              "x-channel-invariant": true,
               "title": "Quien simula la partida",
-              "description": "local-host = uno de los jugadores simula y difunde por Photon (modelo historico: funciona sin servidor propio, pero el anfitrion juega con ventaja y su movil en segundo plano ralentiza la sala entera). cloud-server = lo simula un servidor y nadie juega con ventaja. auto = el servidor si esta sano, y Photon como red de seguridad. OJO: cambiarlo afecta a la SIGUIENTE partida, no a las que estan en curso, y las dos opciones tienen bolsas de emparejamiento SEPARADAS (quien juega en una no ve las partidas de la otra). INVARIANTE ENTRE CANALES: tiene que valer lo mismo en dev, beta y prod (comparten emparejamiento; un valor distinto parte a los jugadores en dos bolsas que no se ven). Ausente cuenta como su default. El CI del repo de config rechaza la diferencia.",
+              "description": "local-host = uno de los jugadores simula y difunde por Photon (modelo historico: funciona sin servidor propio, pero el anfitrion juega con ventaja y su movil en segundo plano ralentiza la sala entera). cloud-server = lo simula un servidor y nadie juega con ventaja. auto = el servidor si esta sano, y Photon como red de seguridad. OJO: cambiarlo afecta a la SIGUIENTE partida, no a las que estan en curso. Cada opcion CREA salas en su bolsa de emparejamiento (Photon o la nube); el hall federado lista y busca en las dos y se une siguiendo a la sala, asi que los jugadores se ven aunque esten en bolsas distintas. INVARIANTE ENTRE CANALES: tiene que valer lo mismo en dev, beta y prod (comparten emparejamiento; un valor distinto parte a los jugadores en dos bolsas que no se ven). Ausente cuenta como su default. El CI del repo de config rechaza la diferencia.",
               "type": "string",
               "enum": [
                 "auto",
                 "local-host",
                 "cloud-server"
-              ],
-              "x-channel-invariant": true
+              ]
             },
             "buildKey": {
               "default": "off",
