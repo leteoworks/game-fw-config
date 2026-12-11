@@ -12,6 +12,8 @@ import { join } from 'node:path';
 import { antiguedadesVacias } from './lib/age-ranges.mjs';
 import {
   channelSplits,
+  coldStartDivergences,
+  describeColdStart,
   describeSplit,
 } from './lib/channel-invariants.mjs';
 
@@ -353,6 +355,14 @@ for (const schemaFile of readdirSync(schemasDir)) {
       failed = true;
       console.error(describeSplit(gameId, split));
     }
+    // Juego que COMPARTE poblacion entre canales (`x-channels-share-
+    // population`, canon 2026-12-11): el valor publicado tiene que ser el
+    // default, o un arranque sin config empareja en otra bolsa.
+    const frio = coldStartDivergences(schema, porCanal);
+    for (const d of frio) {
+      failed = true;
+      console.error(describeColdStart(gameId, d));
+    }
     if (canales.length < 2 && inv.declared.length > 0) {
       // Con un solo canal no hay nada que comparar: dilo, no lo des por
       // bueno en silencio.
@@ -360,7 +370,9 @@ for (const schemaFile of readdirSync(schemasDir)) {
         `·    ${gameId}: un solo canal (${canales.join(', ')}): las `
         + `${inv.declared.length} clave(s) invariante(s) no se pueden comparar.`,
       );
-    } else if (inv.splits.length === 0 && inv.problems.length === 0) {
+    } else if (
+      inv.splits.length === 0 && inv.problems.length === 0 && frio.length === 0
+    ) {
       console.log(
         `OK   ${gameId}: ${inv.checked} clave(s) invariante(s) iguales en `
         + `${canales.length} canal(es) (${canales.join(', ')}).`,

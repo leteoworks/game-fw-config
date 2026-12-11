@@ -23,6 +23,15 @@
 
 export const CHANNEL_INVARIANT_KEY = 'x-channel-invariant';
 
+// Marca de la RAIZ del schema de un juego cuyos canales COMPARTEN poblacion
+// de emparejamiento (hoy solo snake-classic; el canon del framework, desde
+// el 2026-12-11, es una poblacion POR CANAL y ahi las invariantes no
+// aplican). Con ella, ademas de no partirse entre canales, el valor
+// publicado de cada clave invariante tiene que ser su `default`: un
+// dispositivo que arranca SIN config elige con el default, y si difiere de
+// lo publicado acaba en otra bolsa que el resto (ver `coldStartDivergences`).
+export const CHANNELS_SHARE_POPULATION_KEY = 'x-channels-share-population';
+
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /**
@@ -150,4 +159,62 @@ export function describeSplit(gameId, split) {
     + `    v1/games/${gameId}/ (o, desde el repo principal,\n`
     + `    pnpm remote-config:promote --game=${gameId} --section=`
     + `${split.path.split('.')[0]} ...).`;
+}
+
+/** Nodo del schema de una ruta con puntos, o `null`. */
+function nodeAt(schema, path) {
+  let node = schema;
+  for (const key of path.split('.')) {
+    node = childSchema(node, key);
+    if (node === null) return null;
+  }
+  return node;
+}
+
+/**
+ * Claves invariantes cuyo valor EFECTIVO coincide en todos los canales pero
+ * NO es el `default` del schema, en un juego que comparte poblacion
+ * (`x-channels-share-population: true`). Un dispositivo que decide sin
+ * config (primer arranque sin red, modo seguro, cache caducada) ve el
+ * default y empareja en otra bolsa que el resto: es una particion, y en
+ * un juego con poblacion compartida es un FAIL (canon 2026-12-11). Sin la
+ * marca (juego por canal) devuelve `[]`. Un canal partido lo dice
+ * `channelSplits`, no esto.
+ *
+ * @param {object} schema el schema generado del juego.
+ * @param {Record<string, unknown>} byChannel `{ dev: {...}, beta: {...} }`.
+ * @returns {Array<{ path: string, value: unknown, default: unknown }>}
+ */
+export function coldStartDivergences(schema, byChannel) {
+  if (schema?.[CHANNELS_SHARE_POPULATION_KEY] !== true) return [];
+  const declared = schema?.[CHANNEL_INVARIANT_KEY];
+  if (!Array.isArray(declared)) return [];
+  const channels = Object.keys(byChannel).sort();
+  if (channels.length === 0) return [];
+  const out = [];
+  for (const path of declared) {
+    if (typeof path !== 'string' || path === '') continue;
+    const node = nodeAt(schema, path);
+    if (node === null || !('default' in node)) continue;
+    const values = channels.map(
+      (channel) => effectiveValueAt(schema, byChannel[channel], path),
+    );
+    if (values.some((v) => !v.found)) continue;
+    const distinct = new Set(values.map((v) => canonical(v.value)));
+    if (distinct.size !== 1) continue;
+    if (canonical(values[0].value) === canonical(node.default)) continue;
+    out.push({ path, value: values[0].value, default: node.default });
+  }
+  return out;
+}
+
+/** Texto del FAIL de un arranque en frio que elegiria otra bolsa. */
+export function describeColdStart(gameId, d) {
+  return `FAIL ${gameId}: ${d.path} = ${canonical(d.value)} en todos los `
+    + `canales, pero su default es ${canonical(d.default)}\n`
+    + '  Este juego COMPARTE poblacion entre canales: un dispositivo que\n'
+    + '  arranca SIN config elige con el default y empareja en otra bolsa\n'
+    + '  que el resto.\n'
+    + '  → alinea el default del contrato en el repo principal (y\n'
+    + '    regenera el schema) o publica el default en todos los canales.';
 }
