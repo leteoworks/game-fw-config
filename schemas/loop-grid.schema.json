@@ -752,7 +752,7 @@
               "default": {},
               "type": "object",
               "properties": {
-                "glassDebris": {
+                "glassRubble": {
                   "default": 1.5,
                   "title": "Cristales y escombros",
                   "description": "Multiplicador del ruido de pasos sobre cristales o escombros.",
@@ -816,7 +816,7 @@
               "default": {},
               "type": "object",
               "properties": {
-                "blood": {
+                "bloodSeconds": {
                   "default": 30,
                   "title": "Sangre",
                   "description": "Segundos que dura un rastro de sangre.",
@@ -825,7 +825,7 @@
                   "minimum": 0,
                   "maximum": 3600
                 },
-                "footprints": {
+                "footprintsSeconds": {
                   "default": 30,
                   "title": "Huellas",
                   "description": "Segundos que dura un rastro de huellas.",

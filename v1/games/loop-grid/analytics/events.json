@@ -386,7 +386,7 @@
           },
           "code": {
             "type": "string",
-            "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$",
+            "pattern": "^(?:report|[a-z0-9-]+(\\.[a-z0-9-]+)+)$",
             "title": "Código",
             "description": "Código del aviso (catálogo de avisos de salud del juego, o el de un error reportado; `report` si no traía)."
           },
