@@ -13,7 +13,16 @@
       "monetization",
       "profiling",
       "ops",
-      "support"
+      "support",
+      "balance",
+      "dice",
+      "store",
+      "artTheme",
+      "glassRoll",
+      "dlcStore",
+      "realisticDiceStyles",
+      "materialSound",
+      "freeUnit"
     ],
     "segments": [],
     "locales": [
@@ -3983,6 +3992,78 @@
           "type": "boolean"
         }
       },
+      "additionalProperties": false
+    },
+    "balance": {
+      "title": "Balance",
+      "description": "Parametros de balance ajustables sin publicar version.",
+      "default": {},
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "dice": {
+      "title": "Tirada",
+      "description": "Ajustes de la tirada de dados.",
+      "default": {},
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "store": {
+      "title": "Tienda",
+      "description": "Unidades vendibles de la tienda.",
+      "default": {},
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "artTheme": {
+      "title": "Temas de arte",
+      "description": "Desactivar un tema de arte en una emergencia.",
+      "default": {},
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "glassRoll": {
+      "title": "Tirada sobre cristal",
+      "description": "Degradar el cristal de la tirada al velo sin refraccion.",
+      "default": {},
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "dlcStore": {
+      "title": "Tienda de DLC",
+      "description": "Retirar la tienda de DLC.",
+      "default": {},
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "realisticDiceStyles": {
+      "title": "Estilos realistas de dados",
+      "description": "Degradar los dados a un estilo ligero.",
+      "default": {},
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "materialSound": {
+      "title": "Sonido por material",
+      "description": "Usar el sonido de serie en vez del de cada material.",
+      "default": {},
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "freeUnit": {
+      "title": "Unidad gratuita",
+      "description": "Marcar una unidad vendible como gratuita.",
+      "default": {},
+      "type": "object",
+      "properties": {},
       "additionalProperties": false
     }
   },
